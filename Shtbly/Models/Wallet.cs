@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Shtbly.Models
@@ -18,5 +18,8 @@ namespace Shtbly.Models
         public User User { get; set; }
 
         public ICollection<WalletTransaction> Transactions { get; set; }
+
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = null!;
     }
 }

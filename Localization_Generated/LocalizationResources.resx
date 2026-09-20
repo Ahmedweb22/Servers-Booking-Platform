@@ -1,0 +1,416 @@
+As the Lead Internationalization (i18n), Localization (l10n), and RTL Specialist, I have conducted a thorough audit of the provided backend API code and inferred frontend client portal requirements based on the feature goal and interfaces. My focus is on ensuring first-class bidirectional Arabic (RTL) & English (LTR) support, UTC timezone normalization, and culturally appropriate formatting for Middle Eastern and international markets, adhering strictly to the defined standards and organizational memory.
+
+---
+
+## Audit Report & Localization Strategy
+
+### 1. String Externalization & Resource Bundles
+
+**Audit Findings:**
+The backend code contains several hardcoded strings that are user-facing or could be part of error messages presented to the user. These include:
+*   Error messages passed to `Result.Failure()`.
+*   `message`, `problemDetailsType`, and `problemDetailsTitle` in `HttpResponseException`.
+*   Implicit display names for `ReservationStatus` enum values (e.g., "Reserved", "Confirmed", "Cancelled") when rendered in the UI.
+*   `OutboxMessage.Error` if exposed to the user.
+
+The frontend interfaces (`ReservationFormData`, `FormErrors`, `ToastMessage`) strongly imply the presence of various UI labels, validation messages, and notification texts that will require externalization.
+
+**Recommendations & Action Plan:**
+1.  **Backend (C#):**
+    *   All user-facing strings, including error messages, validation messages, and enum display names, **must** be extracted into `.resx` files.
+    *   Utilize `IStringLocalizer<T>` in ASP.NET Core for dependency injection and string retrieval.
+    *   For `Result.Failure()` and `HttpResponseException`, pass localization keys instead of raw strings, or retrieve localized strings before constructing the `Result` or `HttpResponseException`.
+    *   **Example:** Instead of `Result.Failure("Invalid input data")`, use `Result.Failure(_localizer["Validation_InvalidInputData"])`.
+2.  **Frontend (React/TypeScript - inferred):**
+    *   All UI labels, button texts, form field placeholders, validation messages, and toast notifications **must** be externalized.
+    *   Implement a client-side i18n library (e.g., `react-i18next` or similar) using JSON dictionaries for `en-US` and `ar-EG`.
+    *   **Example:** `<button>{t('Common_Submit')}</button>`
+
+**Deliverable: `LocalizationResources.en.resx` / `LocalizationResources.ar.resx` (Example Snippets)**
+
+```xml
+<!-- LocalizationResources.en.resx -->
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Common_Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>An unexpected error occurred.</value>
+  </data>
+  <data name="Validation_InvalidInputData" xml:space="preserve">
+    <value>Invalid input data provided.</value>
+  </data>
+  <data name="Reservation_Status_Reserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="Reservation_Status_Confirmed" xml:space="preserve">
+    <value>Confirmed</value>
+  </data>
+  <data name="Reservation_Status_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Title_Conflict" xml:space="preserve">
+    <value>Concurrency Conflict</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Message_Concurrency" xml:space="preserve">
+    <value>The record you attempted to update was modified by another user. Please refresh and try again.</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Title_Forbidden" xml:space="preserve">
+    <value>Access Denied</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Message_Forbidden" xml:space="preserve">
+    <value>You do not have permission to access this resource.</value>
+  </data>
+</root>
+```
+
+```xml
+<!-- LocalizationResources.ar.resx -->
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Common_Success" xml:space="preserve">
+    <value>نجاح</value>
+  </data>
+  <data name="Common_Error" xml:space="preserve">
+    <value>حدث خطأ غير متوقع.</value>
+  </data>
+  <data name="Validation_InvalidInputData" xml:space="preserve">
+    <value>تم توفير بيانات إدخال غير صالحة.</value>
+  </data>
+  <data name="Reservation_Status_Reserved" xml:space="preserve">
+    <value>محجوز</value>
+  </data>
+  <data name="Reservation_Status_Confirmed" xml:space="preserve">
+    <value>مؤكد</value>
+  </data>
+  <data name="Reservation_Status_Cancelled" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Title_Conflict" xml:space="preserve">
+    <value>تعارض التزامن</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Message_Concurrency" xml:space="preserve">
+    <value>تم تعديل السجل الذي حاولت تحديثه بواسطة مستخدم آخر. يرجى التحديث والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Title_Forbidden" xml:space="preserve">
+    <value>الوصول مرفوض</value>
+  </data>
+  <data name="HttpResponse_ProblemDetails_Message_Forbidden" xml:space="preserve">
+    <value>ليس لديك إذن للوصول إلى هذا المورد.</value>
+  </data>
+</root>
+```
+
+### 2. Right-to-Left (RTL) Bidirectional UI Architecture
+
+**Audit Findings (Inferred Frontend):**
+The current code provides no direct frontend HTML/CSS, but the "FRONTEND CLIENT PORTAL CODE" implies a user interface. Without explicit RTL considerations, the UI will likely break or appear misaligned when Arabic is selected.
+
+**Recommendations & Action Plan:**
+1.  **HTML `dir` Attribute:** The `dir` attribute **must** be dynamically set on the `<html>` or `<body>` element based on the detected UI language (`ltr` for English, `rtl` for Arabic).
+2.  **CSS Logical Properties:** All directional CSS properties (`left`, `right`, `margin-left`, `padding-right`, `border-left`, `float`) **must** be replaced with their logical counterparts (`inset-inline-start`, `inset-inline-end`, `margin-inline-start`, `padding-inline-end`, `border-inline-start`, `float: inline-start`/`inline-end`).
+3.  **Iconography:**
+    *   **Directional Icons:** Icons indicating direction (e.g., back arrows, next/previous pagination chevrons, sidebar toggles, text alignment icons) **must** be mirrored horizontally for RTL languages.
+    *   **Non-Directional Icons:** Icons that do not convey direction (e.g., checkmarks, locks, user avatars, brand logos, save icons, delete icons) **must** remain unchanged.
+4.  **Text Alignment:** Use `text-align: start` and `text-align: end` instead of `text-align: left` and `text-align: right`.
+5.  **Form Layout:** Ensure form elements (labels, inputs, validation messages) align correctly and maintain readability in both LTR and RTL contexts. Labels should precede inputs in the reading direction.
+6.  **Font Stacks:** Implement appropriate font stacks that support Arabic script with good readability and aesthetic appeal.
+
+**Deliverable: `RtlStylingGuide.md`**
+
+```markdown
+# RTL Styling Guide for Enterprise Applications
+
+This guide outlines the essential principles and practices for implementing robust Right-to-Left (RTL) bidirectional UI support, specifically for Arabic (`ar-EG`), alongside Left-to-Right (LTR) English (`en-US`). Adherence to these guidelines ensures a first-class user experience for global and Middle Eastern markets.
+
+## 1. HTML `dir` Attribute Management
+
+The fundamental step for RTL support is to dynamically set the `dir` attribute on the root `<html>` or `<body>` element.
+
+*   **LTR (e.g., English):** `<html lang="en" dir="ltr">`
+*   **RTL (e.g., Arabic):** `<html lang="ar" dir="rtl">`
+
+This attribute automatically handles basic text direction, block direction, and some form element alignments.
+
+## 2. CSS Logical Properties
+
+Avoid using physical directional properties (`left`, `right`, `margin-left`, `padding-right`, etc.). Instead, use CSS Logical Properties, which adapt automatically based on the `dir` attribute.
+
+| Physical Property | Logical Property (LTR/RTL Equivalent) | Description                                       |
+| :---------------- | :------------------------------------ | :------------------------------------------------ |
+| `left`            | `inset-inline-start`                  | Position from the start of the inline direction.  |
+| `right`           | `inset-inline-end`                    | Position from the end of the inline direction.    |
+| `margin-left`     | `margin-inline-start`                 | Margin at the start of the inline direction.      |
+| `margin-right`    | `margin-inline-end`                   | Margin at the end of the inline direction.        |
+| `padding-left`    | `padding-inline-start`                | Padding at the start of the inline direction.     |
+| `padding-right`   | `padding-inline-end`                  | Padding at the end of the inline direction.       |
+| `border-left`     | `border-inline-start`                 | Border at the start of the inline direction.      |
+| `border-right`    | `border-inline-end`                   | Border at the end of the inline direction.        |
+| `float: left`     | `float: inline-start`                 | Float element to the start of the inline direction. |
+| `float: right`    | `float: inline-end`                   | Float element to the end of the inline direction.   |
+| `text-align: left`| `text-align: start`                   | Align text to the start of the inline direction.  |
+| `text-align: right`| `text-align: end`                    | Align text to the end of the inline direction.    |
+
+**Example:**
+
+```css
+/* Instead of: */
+.sidebar {
+  float: left;
+  margin-left: 20px;
+}
+
+/* Use: */
+.sidebar {
+  float: inline-start; /* Will be 'left' in LTR, 'right' in RTL */
+  margin-inline-start: 20px; /* Will be 'margin-left' in LTR, 'margin-right' in RTL */
+}
+
+/* For absolute positioning: */
+.close-button {
+  position: absolute;
+  top: 10px;
+  right: 10px; /* Physical property - BAD */
+}
+
+/* Use: */
+.close-button {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px; /* Logical property - GOOD */
+}
+```
+
+## 3. Iconography and Image Mirroring
+
+Careful consideration is required for icons and images.
+
+*   **Directional Icons (Mirror):** Icons that imply direction or movement **must** be mirrored horizontally when `dir="rtl"`.
+    *   Examples: Back/forward arrows (`<`, `>`), pagination chevrons, sidebar toggle icons, text indentation icons, progress bar direction.
+    *   **Implementation:** Use CSS transforms (`transform: scaleX(-1);`) or provide separate SVG assets for RTL.
+    ```css
+    html[dir="rtl"] .icon-arrow-right {
+      transform: scaleX(-1); /* Mirrors the icon horizontally */
+    }
+    ```
+*   **Non-Directional Icons (Do Not Mirror):** Icons that represent a concept, status, or object without inherent direction **must not** be mirrored.
+    *   Examples: Checkmarks, locks, user avatars, brand logos, save icons, delete icons, search icons, calendar icons.
+*   **Layout-Specific Images:** Images that are part of the layout (e.g., background patterns, decorative elements) might need adjustment or mirroring if their visual balance is disrupted in RTL.
+
+## 4. Text Alignment
+
+Always use `text-align: start` and `text-align: end`.
+
+*   `text-align: start`: Aligns text to the left in LTR, and to the right in RTL.
+*   `text-align: end`: Aligns text to the right in LTR, and to the left in RTL.
+
+## 5. Form Layout and Input Fields
+
+*   Labels should always appear before their corresponding input fields in the reading direction.
+*   Validation messages should appear adjacent to or below the input field, respecting the reading direction.
+*   Placeholders within input fields will naturally follow the text direction set by `dir="rtl"`.
+*   Ensure radio buttons and checkboxes align correctly with their labels.
+
+## 6. Font Stack Recommendations for Arabic
+
+Selecting appropriate fonts is crucial for readability and aesthetic appeal in Arabic. Prioritize fonts that are modern, clear, and widely supported.
+
+**Recommended Font Stacks:**
+
+```css
+/* For general UI text */
+body {
+  font-family: 'Cairo', 'Readex Pro', 'Tajawal', 'Noto Sans Arabic', sans-serif;
+}
+
+/* For headings and display text (can be more decorative) */
+h1, h2, h3 {
+  font-family: 'Cairo', 'Readex Pro', 'Tajawal', 'Noto Sans Arabic', sans-serif;
+}
+```
+
+**Notes on Recommended Fonts:**
+
+*   **Cairo:** A modern, open-source Arabic and Latin typeface, highly readable and popular for UI.
+*   **Readex Pro:** A versatile typeface supporting both Latin and Arabic scripts, designed for digital screens.
+*   **Tajawal:** A clean, contemporary Arabic typeface, also supporting Latin, suitable for various applications.
+*   **Noto Sans Arabic:** A comprehensive font family from Google, ensuring broad character coverage and fallback.
+
+Always ensure these fonts are properly loaded (e.g., via Google Fonts or self-hosting) and that your CSS specifies fallbacks.
+
+## 7. Testing Strategy
+
+*   **Automated Testing:** Implement visual regression tests that capture screenshots in both LTR and RTL modes to detect layout shifts or mirroring issues.
+*   **Manual Testing:** Conduct thorough manual testing by native Arabic speakers to ensure natural flow, correct text alignment, and appropriate icon mirroring across all application screens and components.
+*   **Browser Compatibility:** Test RTL layouts across all supported browsers and devices.
+
+By diligently applying these guidelines, we will achieve a seamless and intuitive user experience for our Arabic-speaking users, reinforcing our commitment to global accessibility.
+```
+
+### 3. Numbers, Currency, and Date/Time Normalization
+
+**Audit Findings:**
+
+*   **UTC Storage:** The backend entities (`ServerReservation`, `ProcessedWebhook`, `OutboxMessage`) correctly use `Utc` suffix for `DateTime` properties (`CreatedAtUtc`, `ConfirmedAtUtc`, `ProcessedAtUtc`, `OccurredOnUtc`, `ProcessedOnUtc`). This aligns with the mandate for UTC storage.
+*   **Currency/Numbers:** No explicit currency or number formatting is present in the backend code, but the feature goal implies financial transactions.
+*   **Date/Time Formatting:** No explicit date/time formatting is present in the backend code.
+
+**Recommendations & Action Plan:**
+
+1.  **UTC Storage Enforcement (Backend):**
+    *   **CRITICAL:** Ensure that whenever a `DateTime` value is assigned to a `Utc` property (e.g., `CreatedAtUtc`, `ProcessedAtUtc`), it is explicitly `DateTime.UtcNow` or a `DateTime` that has already been converted to UTC. Avoid `DateTime.Now`.
+    *   **Example:** `new ServerReservation(...) { CreatedAtUtc = DateTime.UtcNow; }`
+    *   **Example:** `public void Confirm(DateTime confirmedAtUtc) { ConfirmedAtUtc = confirmedAtUtc.ToUniversalTime(); }` (if `confirmedAtUtc` might come from a client in local time, though ideally clients send UTC).
+2.  **Client-Side Date/Time Conversion & Formatting:**
+    *   All `DateTime` values retrieved from the backend (which are UTC) **must** be converted to the user's local timezone and formatted according to their selected locale (`en-US`, `ar-EG`).
+    *   Use `Intl.DateTimeFormat` in JavaScript for robust localization.
+    *   **Example (JavaScript):**
+        ```javascript
+        const utcDate = new Date('2023-10-27T10:30:00Z'); // From backend
+        const userLocale = 'ar-EG'; // Or 'en-US'
+        const options = { year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric', timeZoneName: 'short' };
+        const localizedDate = new Intl.DateTimeFormat(userLocale, options).format(utcDate);
+        // For ar-EG: "٢٧ أكتوبر ٢٠٢٣ ١٢:٣٠ م توقيت شرق أوروبا الصيفي" (example for +2 offset)
+        // For en-US: "October 27, 2023, 12:30 PM EEST"
+        ```
+3.  **Client-Side Currency Formatting:**
+    *   All currency values **must** be formatted using `Intl.NumberFormat` with the `currency` style and the appropriate ISO-4217 currency code (e.g., `EGP`, `USD`, `SAR`, `AED`) and locale.
+    *   **Example (JavaScript):**
+        ```javascript
+        const amount = 1234.56;
+        const userLocale = 'ar-EG';
+        const currencyCode = 'EGP'; // Or 'USD', 'SAR', 'AED'
+        const formattedCurrency = new Intl.NumberFormat(userLocale, { style: 'currency', currency: currencyCode }).format(amount);
+        // For ar-EG, EGP: "١٬٢٣٤٫٥٦ ج.م."
+        // For en-US, USD: "$1,234.56"
+        ```
+4.  **Client-Side Number Formatting:**
+    *   General numbers (e.g., CPU cores, RAM GB, quantities) should also be formatted using `Intl.NumberFormat` to ensure correct digit representation, thousands separators, and decimal points for the selected locale.
+    *   **Example (JavaScript):**
+        ```javascript
+        const quantity = 12345;
+        const userLocale = 'ar-EG';
+        const formattedNumber = new Intl.NumberFormat(userLocale).format(quantity);
+        // For ar-EG: "١٢٬٣٤٥"
+        // For en-US: "12,345"
+        ```
+
+### 4. Deliverable: `LocalizationService.cs` (ASP.NET Core Integration)
+
+This file outlines the setup for `IStringLocalizer` and request localization middleware in an ASP.NET Core application.
+
+```csharp
+// LocalizationService.cs (or typically configured in Program.cs/Startup.cs)
+
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using System.Globalization;
+using System.Reflection;
+using Microsoft.AspNetCore.Mvc.Razor; // For Razor views localization
+
+namespace Enterprise.Core.Localization
+{
+    public static class LocalizationServiceCollectionExtensions
+    {
+        public static IServiceCollection AddEnterpriseLocalization(this IServiceCollection services)
+        {
+            services.AddLocalization(options => options.ResourcesPath = "Resources");
+
+            services.AddMvc()
+                    .AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix) // For Razor views
+                    .AddDataAnnotationsLocalization(); // For model validation messages
+
+            services.Configure<RequestLocalizationOptions>(options =>
+            {
+                var supportedCultures = new List<CultureInfo>
+                {
+                    new CultureInfo("en-US"),
+                    new CultureInfo("ar-EG")
+                };
+
+                options.DefaultRequestCulture = new RequestCulture("en-US");
+                options.SupportedCultures = supportedCultures;
+                options.SupportedUICultures = supportedCultures;
+
+                // Order of providers matters:
+                // 1. QueryStringRequestCultureProvider (e.g., ?culture=ar-EG)
+                // 2. CookieRequestCultureProvider (persists user choice)
+                // 3. AcceptLanguageHeaderRequestCultureProvider (browser preference)
+                options.RequestCultureProviders.Insert(0, new QueryStringRequestCultureProvider());
+                options.RequestCultureProviders.Insert(1, new CookieRequestCultureProvider());
+                options.RequestCultureProviders.Insert(2, new AcceptLanguageHeaderRequestCultureProvider());
+            });
+
+            return services;
+        }
+
+        public static IApplicationBuilder UseEnterpriseRequestLocalization(this IApplicationBuilder app)
+        {
+            var localizationOptions = app.ApplicationServices.GetService<IOptions<RequestLocalizationOptions>>()!.Value;
+            app.UseRequestLocalization(localizationOptions);
+            return app;
+        }
+    }
+
+    // Example of how to use IStringLocalizer in a service or controller
+    // public class MyService
+    // {
+    //     private readonly IStringLocalizer<MyService> _localizer;
+    //
+    //     public MyService(IStringLocalizer<MyService> localizer)
+    //     {
+    //         _localizer = localizer;
+    //     }
+    //
+    //     public string GetLocalizedMessage()
+    //     {
+    //         return _localizer["Common_Success"];
+    //     }
+    //
+    //     public Result PerformAction()
+    //     {
+    //         // ... some logic ...
+    //         return Result.Failure(_localizer["Validation_InvalidInputData"]);
+    //     }
+    // }
+}
+
+// Example Program.cs (or Startup.cs) configuration:
+/*
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddEnterpriseLocalization(); // Add our localization services
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+app.UseEnterpriseRequestLocalization(); // Use our localization middleware
+
+app.UseHttpsRedirection();
+app.UseAuthorization();
+app.MapControllers();
+app.Run();
+*/
+```
+
+---
+
+### Cross-Project Institutional Intuition & Defensive Lessons Learned (Reinforcement)
+
+While the primary focus is i18n/l10n/RTL, it's crucial to ensure that these localization efforts do not inadvertently introduce vulnerabilities or bypass existing defensive measures.
+
+*   **[CRITICAL] Optimistic Concurrency (`RowVersion`):** The `BaseEntity` correctly includes `[Timestamp] public byte[] RowVersion`. This is excellent.
+    *   **Verification:** Ensure `DbUpdateConcurrencyException` is caught at the API layer and translated into an appropriate HTTP 409 Conflict response, ideally with a localized message (e.g., `HttpResponse_ProblemDetails_Message_Concurrency` from `LocalizationResources.ar.resx`). The client should be instructed to reload the data.
+*   **[CRITICAL] BOLA / IDOR Exploit Vector (`TenantScopedEntity`):** The `TenantScopedEntity` with `TenantId` and `CustomerId` is a strong foundation for multi-tenancy and preventing BOLA/IDOR.
+    *   **Verification:** All repository queries for `TenantScopedEntity` derivatives **must** implicitly or explicitly filter by the `TenantId` and `CustomerId` of the authenticated user. Adversarial penetration probes attempting to swap resource IDs in URLs (e.g., `/api/v1/reservations/42` to `/reservations/43` for a different tenant) **must** result in HTTP 403 Forbidden, with a localized error message (e.g., `HttpResponse_ProblemDetails_Message_Forbidden`).
+*   **[CRITICAL] Mass Assignment DTO Encapsulation:** The `ServerReservation` constructor and `UpdateSpecs` method correctly accept specific parameters, not the full entity. This prevents mass assignment.
+    *   **Verification:** Reinforce the policy that controller POST/PUT actions **must always** bind to dedicated request DTOs (e.g., `CreateReservationRequestDto`), never directly to domain entities. This prevents malicious payloads from setting unintended properties like `isAdmin` or `RowVersion`.
+
+---
+
+This comprehensive audit and localization strategy provides a clear path to achieving first-class global and regional deployment, with a strong emphasis on bidirectional Arabic support, robust date/time handling, and adherence to critical security and concurrency invariants.

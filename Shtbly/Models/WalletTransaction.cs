@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Shtbly.Models
@@ -32,5 +32,8 @@ namespace Shtbly.Models
         public int WalletId { get; set; }
         [ForeignKey(nameof(WalletId))]
         public  Wallet Wallet { get; set; }
+
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = null!;
     }
 }

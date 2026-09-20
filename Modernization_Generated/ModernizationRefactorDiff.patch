@@ -1,0 +1,12 @@
+# Modernization Refactor Diff (C# 13 / .NET 10)
+# Generated: 2026-09-20 06:54:35
+# Target Project: Servers-Booking-Platform
+--- Controllers/BookingController.cs
++++ Controllers/BookingController.cs
+@@ -12,8 +12,3 @@
+-    private readonly IBookingService _bookingService;
+-    public BookingController(IBookingService bookingService)
+-    {
+-        _bookingService = bookingService;
+-    }
++    public class BookingController(IBookingService bookingService, ILogger<BookingController> logger) : ControllerBase
