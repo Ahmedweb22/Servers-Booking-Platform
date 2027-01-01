@@ -257,7 +257,9 @@ namespace Shtbly
             app.MapHealthChecks("/health-api-json", new HealthCheckOptions
             {
                 ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
-            }).RequireAuthorization("AdminOrLocal");
+            });
+            //.RequireAuthorization("AdminOrLocal")
+
             app.MapHealthChecksUI(options =>
             {
                 options.UIPath = "/health-ui";

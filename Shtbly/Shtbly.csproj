@@ -32,7 +32,13 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Services\IServices\" />
+    <Folder Include="wwwroot\img\banners\" />
     <Folder Include="wwwroot\img\service_categories\" />
     <Folder Include="wwwroot\img\worker\worker_cv\" />
+    <Folder Include="wwwroot\img\worker\worker_id\" />
+    <Folder Include="wwwroot\receipts\" />
+    <Folder Include="wwwroot\uploads\avatars\" />
+    <Folder Include="wwwroot\uploads\profile\" />
+    <Folder Include="wwwroot\uploads\reviews\" />
   </ItemGroup>
 </Project>

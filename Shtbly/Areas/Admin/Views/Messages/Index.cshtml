@@ -104,7 +104,8 @@
                                             <td>
                                                 @if (!string.IsNullOrEmpty(worker.IdCardPhotoPath))
                                                 {
-                                                    var idCardUrl = Url.Content("~/img/worker/worker_id/" + worker.IdCardPhotoPath);
+                                                    var isIdPath = worker.IdCardPhotoPath.Contains('/') || worker.IdCardPhotoPath.Contains('\\');
+                                                    var idCardUrl = isIdPath ? Url.Content("~/" + worker.IdCardPhotoPath.Replace("\\", "/")) : Url.Content("~/img/worker/worker_id/" + worker.IdCardPhotoPath);
                                                     <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" onclick="openIdModal('@idCardUrl', '@fullName')">
                                                         <i class="fa-solid fa-id-card me-1"></i> @(isRtl ? "عرض الهوية" : "View ID")
                                                     </button>
