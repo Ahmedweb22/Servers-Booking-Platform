@@ -10,6 +10,9 @@ namespace Shtbly.DataAccess
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
+        //Server=db60610.databaseasp.net; Database=db60610; User Id=db60610; Password=8Ts_k-E36Nf!; Encrypt=False; MultipleActiveResultSets=True;  
+        //"DefaultConnection": "Data Source=(localdb)\\ProjectModels;Initial Catalog=Shatably;Integrated Security=True;Connect Timeout=30;Encrypt=False;Trust Server Certificate=False;Application Intent=ReadWrite;Multi Subnet Failover=False"
+        //"DefaultConnection": "Server=	db60610.databaseasp.net;Database=db60610;User Id=db60610;Password=8Ts_k-E36Nf!;TrustServerCertificate=True;"
         public DbSet<User> Users { get; set; }
         public DbSet<OTP_Verification> OtpVerifications { get; set; }
         public DbSet<Address> Addresses { get; set; }

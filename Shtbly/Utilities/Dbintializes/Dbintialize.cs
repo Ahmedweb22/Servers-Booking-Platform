@@ -186,21 +186,47 @@ namespace Shtbly.Utilities.Dbintializes
                         new Address { City = "الجيزة", District = "الدقي", Street = "شارع التحرير", UserId = worker3.Id, IsDefault = true, Lat = 30.033, Lng = 31.213 },
                         new Address { City = "القاهرة", District = "التجمع الخامس", Street = "شارع التسعين", UserId = user4.Id, IsDefault = true, Lat = 30.005, Lng = 31.450 }
                     );
-                    
+
                     // Ensure at least one Service Category exists for WorkerProfiles
-                    if (!_context.ServiceCategories.Any())
+                    //if (!_context.ServiceCategories.Any())
+                    //{
+                    //    _context.ServiceCategories.Add(new ServiceCategory 
+                    //    { 
+                    //        NameAr = "صيانة عامة", 
+                    //        NameEn = "General Maintenance", 
+                    //        IsActive = true,
+                    //        Icon = "fas fa-wrench",
+                    //        Price = 50 
+                    //    });
+                    //    await _context.SaveChangesAsync();
+                    //}
+                    var defaultCategories = new List<ServiceCategory>
                     {
-                        _context.ServiceCategories.Add(new ServiceCategory 
-                        { 
-                            NameAr = "صيانة عامة", 
-                            NameEn = "General Maintenance", 
-                            IsActive = true,
-                            Icon = "fas fa-wrench",
-                            Price = 50 
-                        });
+                        new ServiceCategory { NameAr = "صيانة عامة", NameEn = "General Maintenance", IsActive = true, Icon = "fas fa-wrench", Price = 50 },
+                        new ServiceCategory { NameAr = "سباكة", NameEn = "Plumbing", IsActive = true, Icon = "fas fa-faucet", Price = 50 },
+                        new ServiceCategory { NameAr = "أجهزة إلكترونية", NameEn = "Electronics", IsActive = true, Icon = "fas fa-plug", Price = 50 },
+                        new ServiceCategory { NameAr = "نجارة", NameEn = "Carpentry", IsActive = true, Icon = "fas fa-hammer", Price = 50 },
+                        new ServiceCategory { NameAr = "دهانات", NameEn = "Painting", IsActive = true, Icon = "fas fa-paint-roller", Price = 50 },
+                        new ServiceCategory { NameAr = "تنظيف", NameEn = "Cleaning", IsActive = true, Icon = "fas fa-broom", Price = 50 },
+                        new ServiceCategory { NameAr = "تكييف", NameEn = "Air Conditioning", IsActive = true, Icon = "fas fa-snowflake", Price = 50 }
+                    };
+
+                    var existingCategories = _context.ServiceCategories.Select(c => c.NameEn).ToList();
+                    var categoriesToAdd = defaultCategories.Where(c => !existingCategories.Contains(c.NameEn)).ToList();
+
+                    if (categoriesToAdd.Any())
+                    {
+                        _context.ServiceCategories.AddRange(categoriesToAdd);
                         await _context.SaveChangesAsync();
                     }
 
+                    // Fix icon for existing 'Cleaning' category if it was manually added or has a broken image
+                    var existingCleaning = _context.ServiceCategories.FirstOrDefault(c => c.NameAr.Contains("تنظيف"));
+                    if (existingCleaning != null && (existingCleaning.Icon == null || !existingCleaning.Icon.StartsWith("fa")))
+                    {
+                        existingCleaning.Icon = "fas fa-broom";
+                        await _context.SaveChangesAsync();
+                    }
                     // Create worker profiles
                     var workerUsers = new[] { user3, worker2, worker3 };
                     foreach (var wUser in workerUsers)
